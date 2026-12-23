@@ -1,11 +1,198 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="es-AR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Tu marca</title>
+  <meta name="description" content="Transformo ideas en sistemas y productos digitales reales para tu negocio.">
+  <meta name="theme-color" content="#050505">
+  <link rel="icon" href="data:,">
+  <link rel="preload" as="font" type="font/woff2" href="assets/fuentes/familjen-grotesk.woff2" crossorigin>
+  <link rel="stylesheet" href="css/estilos.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three/three.module.min.js",
+        "three/addons/": "./vendor/three/"
+      }
+    }
+  </script>
 </head>
 <body>
-    
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <header class="cabecera">
+    <a class="marca" href="#inicio">Tu marca</a>
+    <a class="enlace-cabecera" href="#contacto">Contame tu idea</a>
+  </header>
+
+  <canvas id="escena" aria-hidden="true"></canvas>
+
+  <main id="contenido">
+    <section id="inicio" class="tramo tramo--inicio esta-activo" data-tramo="inicio">
+      <div class="tramo-fijo">
+        <div class="zona-texto">
+          <h1 class="titulo-principal">
+            <span class="linea"><span class="linea-texto">Todo negocio empieza</span></span>
+            <span class="linea"><span class="linea-texto">siendo una idea.</span></span>
+          </h1>
+        </div>
+      </div>
+    </section>
+
+    <section id="formas" class="tramo tramo--forma" data-tramo="tijera">
+      <div class="tramo-fijo">
+        <div class="zona-objeto" aria-hidden="true">
+          <img
+            class="imagen-respaldo"
+            src="assets/imagenes/tijera.webp"
+            alt=""
+            width="1200"
+            height="1200"
+            decoding="async"
+          >
+        </div>
+        <div class="zona-texto">
+          <h2 class="titulo-tramo">
+            <span class="linea"><span class="linea-texto">Turnos.</span></span>
+          </h2>
+          <p class="bajada-tramo">
+            <span class="linea"><span class="linea-texto">Tu agenda se llena sola,</span></span>
+            <span class="linea"><span class="linea-texto">sin que sueltes la tijera.</span></span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="forma-pan" class="tramo tramo--forma" data-tramo="pan">
+      <div class="tramo-fijo">
+        <div class="zona-objeto" aria-hidden="true">
+          <img
+            class="imagen-respaldo"
+            src="assets/imagenes/pan.webp"
+            alt=""
+            width="1200"
+            height="1200"
+            loading="lazy"
+            decoding="async"
+          >
+        </div>
+        <div class="zona-texto">
+          <h2 class="titulo-tramo">
+            <span class="linea"><span class="linea-texto">Pedidos.</span></span>
+          </h2>
+          <p class="bajada-tramo">
+            <span class="linea"><span class="linea-texto">Los encargos entran ordenados,</span></span>
+            <span class="linea"><span class="linea-texto">aunque estés en el horno.</span></span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="forma-llave" class="tramo tramo--forma" data-tramo="llave">
+      <div class="tramo-fijo">
+        <div class="zona-objeto" aria-hidden="true">
+          <img
+            class="imagen-respaldo"
+            src="assets/imagenes/llave.webp"
+            alt=""
+            width="1200"
+            height="1200"
+            loading="lazy"
+            decoding="async"
+          >
+        </div>
+        <div class="zona-texto">
+          <h2 class="titulo-tramo">
+            <span class="linea"><span class="linea-texto">Trabajos.</span></span>
+          </h2>
+          <p class="bajada-tramo">
+            <span class="linea"><span class="linea-texto">Cada cliente sabe cómo va</span></span>
+            <span class="linea"><span class="linea-texto">lo suyo sin llamarte.</span></span>
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="real" class="tramo tramo--real" data-tramo="real">
+      <div class="tramo-fijo">
+        <div class="zona-objeto" aria-hidden="true">
+          <img
+            class="imagen-respaldo"
+            src="assets/imagenes/llave.webp"
+            alt=""
+            width="1200"
+            height="1200"
+            loading="lazy"
+            decoding="async"
+          >
+        </div>
+        <div class="zona-texto">
+          <h2 class="titulo-tramo">
+            <span class="linea"><span class="linea-texto">Hasta que alguien</span></span>
+            <span class="linea"><span class="linea-texto">la construye.</span></span>
+          </h2>
+        </div>
+      </div>
+    </section>
+
+    <section id="prueba" class="tramo tramo--prueba" data-tramo="prueba">
+      <div class="prueba-contenedor">
+        <div class="prueba-texto">
+          <h2 class="titulo-tramo">
+            <span class="linea"><span class="linea-texto">Y ya funciona.</span></span>
+          </h2>
+          <p class="bajada-tramo">ZUNOX 3D recibe sus pedidos en un sistema hecho a medida. Lo construimos entre tres.</p>
+          <a
+            class="enlace-prueba"
+            href="https://zunox3d.com.ar"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Ver ZUNOX 3D</a>
+        </div>
+        <div class="prueba-media">
+          <figure class="prueba-principal">
+            <img
+              src="assets/imagenes/zunox-cel.webp"
+              alt="Sistema de pedidos de ZUNOX 3D visto desde un teléfono celular"
+              width="1600"
+              height="1000"
+              loading="lazy"
+              decoding="async"
+            >
+          </figure>
+          <figure class="prueba-secundaria">
+            <img
+              src="assets/imagenes/zunox-seguimiento-cliente.webp"
+              alt="Pantalla de seguimiento del estado de pedido para clientes de ZUNOX 3D"
+              width="1000"
+              height="430"
+              loading="lazy"
+              decoding="async"
+            >
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="contacto" class="tramo tramo--contacto" data-tramo="contacto">
+      <div class="tramo-fijo">
+        <div class="zona-texto">
+          <h2 class="titulo-tramo">
+            <span class="linea"><span class="linea-texto">¿Y el tuyo?</span></span>
+          </h2>
+          <a
+            id="boton-whatsapp"
+            class="boton-contacto"
+            href="https://wa.me/?text=Hola%2C%20te%20quiero%20contar%20mi%20idea"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Contame tu idea</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/pagina.js"></script>
 </body>
 </html>
