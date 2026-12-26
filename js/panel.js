@@ -32,7 +32,7 @@ function animar(tiempo) {
 
 function sincronizarOrbe() {
   cancelAnimationFrame(cuadro);
-  if (!contexto || !visible || document.hidden || estado === 'completo') return;
+  if (!contexto || (!visible && !reducido.matches) || document.hidden || estado === 'completo') return;
 
   const ancho = Math.round(canvas.getBoundingClientRect().width * window.devicePixelRatio);
   if (canvas.width !== ancho) canvas.width = canvas.height = ancho;
@@ -70,6 +70,7 @@ frase.addEventListener('keydown', evento => {
   enlace.click();
 });
 actualizarPanel();
+if (reducido.matches) sincronizarOrbe();
 
 new IntersectionObserver(([entrada]) => {
   visible = entrada.isIntersecting;

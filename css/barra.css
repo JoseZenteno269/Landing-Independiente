@@ -224,7 +224,8 @@ html[data-base="claro"] .barra {
     width: 212px;
   }
 
-  .barra:has([aria-expanded="true"]) span {
+  .barra:has([aria-expanded="true"]) span,
+  .barra:has([aria-expanded="true"]) a:first-child span {
     position: static;
     transform: none;
     overflow: hidden;
@@ -233,6 +234,20 @@ html[data-base="claro"] .barra {
     color: inherit;
     font-size: inherit;
     opacity: 1;
+  }
+
+  :is(.zona-texto, .prueba-texto) {
+    transition: transform 0.38s ease, opacity 0.38s ease;
+  }
+
+  html[data-menu-abierto] :is(.zona-texto, .prueba-texto) {
+    transform: translateX(148px);
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) and (min-height: 501px) {
+  html[data-menu-abierto] :is(.zona-texto, .prueba-texto) {
+    opacity: 0.25;
   }
 }
 
@@ -257,6 +272,8 @@ html[data-base="claro"] .barra {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .zona-texto,
+  .prueba-texto,
   .barra,
   .barra span,
   .enlaces-barra::before {

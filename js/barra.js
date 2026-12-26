@@ -17,6 +17,7 @@ function marcarTramo(id) {
 }
 
 function abrirMenu(abierto) {
+  raiz.toggleAttribute('data-menu-abierto', abierto);
   expandir.setAttribute('aria-expanded', abierto);
   expandir.setAttribute('aria-label', abierto ? 'Cerrar menú' : 'Expandir menú');
 }
@@ -38,6 +39,10 @@ tema.hidden = false;
 expandir.addEventListener('click', () => abrirMenu(expandir.getAttribute('aria-expanded') !== 'true'));
 escritorio.addEventListener('change', () => abrirMenu(false));
 
+document.addEventListener('click', evento => {
+  if (raiz.hasAttribute('data-menu-abierto') && !barra.contains(evento.target)) abrirMenu(false);
+});
+
 document.addEventListener('keydown', evento => {
   if (evento.key !== 'Escape' || expandir.getAttribute('aria-expanded') !== 'true') return;
   abrirMenu(false);
@@ -45,6 +50,7 @@ document.addEventListener('keydown', evento => {
 });
 
 tema.addEventListener('click', () => {
+  abrirMenu(false);
   const { left, top, width, height } = tema.getBoundingClientRect();
   document.dispatchEvent(new CustomEvent('cambiar-tema', {
     detail: { x: left + width / 2, y: top + height / 2 },

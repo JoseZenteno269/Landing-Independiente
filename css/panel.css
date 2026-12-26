@@ -14,6 +14,11 @@ html[data-base] #contacto {
   color: var(--tinta);
 }
 
+html.sin-3d[data-tema="invertido"] #contacto {
+  background-color: var(--negro);
+  color: var(--blanco);
+}
+
 html.con-3d[data-base="oscuro"] #contacto,
 html.sin-3d[data-tema="invertido"] #contacto {
   --superficie: #1d1e22;

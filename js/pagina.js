@@ -306,11 +306,12 @@ async function iniciar() {
       const caja = texto.getBoundingClientRect();
       const rango = document.createRange();
       let ancho = 0;
-      for (const linea of texto.querySelectorAll('.linea-texto, .enlace-prueba')) {
+      for (const linea of texto.querySelectorAll('.linea-texto, .bajada-tramo, .enlace-prueba')) {
         rango.selectNodeContents(linea);
         ancho = Math.max(ancho, rango.getBoundingClientRect().width);
       }
       s.texto = {
+        elemento: texto,
         x: caja.left,
         ancho: ancho || caja.width,
         y: caja.top - (texto.closest('.tramo-fijo') || s.el).getBoundingClientRect().top,
@@ -453,9 +454,11 @@ async function iniciar() {
     const enContacto = y >= prueba.top && y > contacto.top - altoActual;
     const tramo = enContacto ? contacto : secciones.find(s => s.id === raiz.dataset.tramo);
     const texto = tramo.texto;
-    const arriba = limitar(tramo.top - y, altoActual - tramo.alto, 0);
+    const d = tramo.top - y;
+    const arriba = d - limitar(d, altoActual - tramo.alto, 0);
+    if (anchoActual >= 1024) texto.x = texto.elemento.getBoundingClientRect().left;
     const desplazamiento = enContacto ? porEntrar + ajusteOrbe : -subida;
-    const yTexto = texto.y + (enContacto || tramo === prueba ? tramo.top - y : arriba);
+    const yTexto = texto.y + (enContacto || tramo === prueba ? d : arriba);
     nube.desplazar(desplazamiento, enContacto ? opacidadOrbe : 1, texto, yTexto);
   }
 
