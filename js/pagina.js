@@ -1,6 +1,4 @@
-const MARCA = 'Tu marca';
-const WHATSAPP = '';
-const MENSAJE = 'Hola, te quiero contar mi idea';
+import { MARCA } from './datos.js';
 
 // Arreglo de tramos del recorrido
 const TRAMOS = [
@@ -10,39 +8,34 @@ const TRAMOS = [
     solidez: 0,
     fondo: 0,
     mesetaIni: 0,
-    mesetaFin: 0.85,
   },
   {
     id: 'formas',
     forma: 'tijera',
     solidez: 0,
     fondo: 0,
-    mesetaIni: 0.22,
-    mesetaFin: 0.80,
+    mesetaIni: 0.14,
   },
   {
     id: 'forma-pan',
     forma: 'pan',
     solidez: 0,
     fondo: 0,
-    mesetaIni: 0.22,
-    mesetaFin: 0.80,
+    mesetaIni: 0.14,
   },
   {
     id: 'forma-llave',
     forma: 'llave',
     solidez: 0,
     fondo: 0,
-    mesetaIni: 0.22,
-    mesetaFin: 0.80,
+    mesetaIni: 0.14,
   },
   {
     id: 'real',
     forma: 'llave',
     solidez: 1,
     fondo: 1,
-    mesetaIni: 0.28,
-    mesetaFin: 0.86,
+    mesetaIni: 0.32,
   },
   {
     id: 'prueba',
@@ -50,7 +43,6 @@ const TRAMOS = [
     solidez: 0,
     fondo: 1,
     mesetaIni: 0,
-    mesetaFin: 1,
   },
   {
     id: 'contacto',
@@ -58,7 +50,6 @@ const TRAMOS = [
     solidez: 0,
     fondo: 1,
     mesetaIni: 0,
-    mesetaFin: 1,
   },
 ];
 
@@ -76,20 +67,18 @@ const MODELOS = {
 
 const raiz = document.documentElement;
 const mqlReducido = window.matchMedia('(prefers-reduced-motion: reduce)');
-const mqlTactil = window.matchMedia('(pointer: coarse)');
+const mqlTactil = window.matchMedia('(any-pointer: coarse)');
+const metaTema = document.querySelector('meta[name="theme-color"]');
+const tema = { x: 0, y: 0, progreso: 0, invertido: false };
+let sentidoTema = 0;
+let fondoActual = 0;
 
-function configurarMarcaYWhatsApp() {
+function configurarMarca() {
   document.title = MARCA;
   const marcaEl = document.querySelector('.marca');
   if (marcaEl) {
     marcaEl.textContent = MARCA;
   }
-
-  const enlace = document.getElementById('boton-whatsapp');
-  if (!enlace) return;
-  const numero = WHATSAPP.replace(/\D/g, '');
-  const texto = encodeURIComponent(MENSAJE);
-  enlace.href = numero ? `https://wa.me/${numero}?text=${texto}` : `https://wa.me/?text=${texto}`;
 }
 
 function soportaWebGL() {
@@ -102,24 +91,6 @@ function soportaWebGL() {
   } catch {
     return false;
   }
-}
-
-function limpiarEstilosLinea() {
-  raiz.style.removeProperty('--fondo');
-  raiz.style.removeProperty('--tinta');
-  raiz.style.removeProperty('--tinta-suave');
-  raiz.style.removeProperty('color-scheme');
-
-  const metaTema = document.querySelector('meta[name="theme-color"]');
-  if (metaTema) {
-    metaTema.setAttribute('content', '#050505');
-  }
-}
-
-function activarSin3D() {
-  raiz.classList.remove('con-3d');
-  raiz.classList.add('sin-3d');
-  limpiarEstilosLinea();
 }
 
 function limitar(v, min = 0, max = 1) {
@@ -137,17 +108,22 @@ function mezclar(a, b, t) {
 
 // En vertical el objeto ocupa el espacio libre entre el encabezado y el texto más alto
 function obtenerZona(ancho, alto) {
-  if (alto <= 500 && ancho > alto) {
-    return { x: 0.72, y: 0.52, ancho: 0.44, alto: 0.78 };
-  }
-  if (ancho >= 1024) {
-    return { x: 0.72, y: 0.5, ancho: 0.44, alto: 0.8 };
+  const apaisado = alto <= 500 && ancho > alto;
+  const textos = [...document.querySelectorAll('.tramo:not(#contacto) .tramo-fijo .zona-texto')];
+  const estilo = getComputedStyle(textos[0].parentElement);
+  const izquierda = parseFloat(estilo.paddingLeft);
+  const derecha = parseFloat(estilo.paddingRight);
+  const abajo = parseFloat(estilo.paddingBottom);
+  if (apaisado || ancho >= 1024) {
+    const libre = ancho - izquierda - derecha;
+    const centro = izquierda + libre * 0.75 + parseFloat(estilo.columnGap) / 4;
+    return { x: centro / ancho, y: apaisado ? 0.52 : 0.5,
+      ancho: Math.min(0.44, libre * 0.5 / ancho), alto: apaisado ? 0.78 : 0.8 };
   }
   const arriba = document.querySelector('.cabecera').offsetHeight;
-  const textos = [...document.querySelectorAll('.tramo-fijo .zona-texto')];
-  const margen = parseFloat(getComputedStyle(textos[0].parentElement).paddingBottom);
-  const libre = alto - margen - Math.max(...textos.map((t) => t.offsetHeight)) - arriba - 16;
-  return { x: 0.5, y: (arriba + libre / 2) / alto, ancho: ancho >= 640 ? 0.82 : 1.02, alto: libre / alto };
+  const libre = Math.max(0, alto - abajo - Math.max(...textos.map((t) => t.offsetHeight)) - arriba - 16);
+  return { x: 0.5, y: (arriba + libre / 2) / alto, ancho: ancho >= 640 ? 0.82 : 1.02,
+    alto: libre / alto, vertical: true };
 }
 
 function prepararLineas(secciones) {
@@ -159,44 +135,62 @@ function prepararLineas(secciones) {
   });
 }
 
-function actualizarTemaDOM(fondoT) {
-  const r = Math.round(mezclar(5, 244, fondoT));
-  const g = Math.round(mezclar(5, 244, fondoT));
-  const b = Math.round(mezclar(5, 242, fondoT));
-  const colorFondo = `rgb(${r}, ${g}, ${b})`;
-
-  raiz.style.setProperty('--fondo', colorFondo);
-
-  if (fondoT >= 0.5) {
-    raiz.style.setProperty('--tinta', '#050505');
-    raiz.style.setProperty('--tinta-suave', '#4a4a47');
-    raiz.style.colorScheme = 'light';
-  } else {
-    raiz.style.setProperty('--tinta', '#f4f4f2');
-    raiz.style.setProperty('--tinta-suave', '#a6a6a2');
-    raiz.style.colorScheme = 'dark';
+function actualizarTemaDOM() {
+  const invertido = tema.invertido !== (tema.progreso >= 0.5);
+  if (invertido !== (raiz.dataset.tema === 'invertido')) {
+    if (invertido) raiz.dataset.tema = 'invertido';
+    else delete raiz.dataset.tema;
   }
+  const claro = (fondoActual >= 0.5) !== invertido;
+  const base = claro ? 'claro' : 'oscuro';
+  if (raiz.dataset.base === base) return;
+  raiz.dataset.base = base;
+  const fondo = claro ? '#f4f4f2' : '#050505';
+  raiz.style.setProperty('--fondo', fondo);
+  raiz.style.setProperty('--tinta', claro ? '#050505' : '#f4f4f2');
+  raiz.style.setProperty('--tinta-suave', claro ? '#4a4a47' : '#a6a6a2');
+  raiz.style.colorScheme = claro ? 'light' : 'dark';
+  metaTema?.setAttribute('content', fondo);
+}
 
-  const metaTema = document.querySelector('meta[name="theme-color"]');
-  if (metaTema) {
-    metaTema.setAttribute('content', fondoT >= 0.5 ? '#f4f4f2' : '#050505');
+function actualizarTramo(id, fondo) {
+  fondoActual = fondo;
+  actualizarTemaDOM();
+  if (raiz.dataset.tramo === id) return;
+  raiz.dataset.tramo = id;
+  document.dispatchEvent(new CustomEvent('tramo', { detail: { id } }));
+}
+
+function activarSin3D(secciones) {
+  raiz.classList.remove('con-3d');
+  raiz.classList.add('sin-3d');
+  if (sentidoTema > 0) tema.invertido = !tema.invertido;
+  sentidoTema = 0;
+  tema.progreso = 0;
+
+  function detectar() {
+    const centro = window.innerHeight / 2;
+    const visible = secciones.find((s) => s.el.getBoundingClientRect().bottom > centro);
+    if (visible) actualizarTramo(visible.id, visible.fondo);
   }
+  let observador;
+  function observarCentro() {
+    observador?.disconnect();
+    const margen = Math.max(0, Math.floor(window.innerHeight / 2) - 1);
+    observador = new IntersectionObserver(detectar, { rootMargin: `-${margen}px 0px` });
+    secciones.forEach((s) => observador.observe(s.el));
+    detectar();
+  }
+  observarCentro();
+  window.addEventListener('resize', observarCentro);
 }
 
 async function iniciar() {
-  configurarMarcaYWhatsApp();
+  configurarMarca();
 
   mqlReducido.addEventListener('change', () => {
     window.location.reload();
   });
-
-  const canvas = document.getElementById('escena');
-  if (!canvas || mqlReducido.matches || !soportaWebGL()) {
-    activarSin3D();
-    return;
-  }
-
-  raiz.classList.add('con-3d');
 
   const secciones = TRAMOS
     .map((cfg) => {
@@ -205,18 +199,36 @@ async function iniciar() {
     })
     .filter(Boolean);
 
-  if (secciones.length === 0) {
-    activarSin3D();
+  let nube = null;
+  document.addEventListener('cambiar-tema', ({ detail }) => {
+    if (!nube || mqlReducido.matches) {
+      tema.invertido = !tema.invertido;
+      actualizarTemaDOM();
+      return;
+    }
+    if (!sentidoTema) {
+      tema.x = detail.x;
+      tema.y = detail.y;
+    }
+    sentidoTema = sentidoTema ? -sentidoTema : 1;
+    pedirCuadro();
+  });
+
+  const canvas = document.getElementById('escena');
+  if (!canvas || mqlReducido.matches || !soportaWebGL() || !secciones.length) {
+    activarSin3D(secciones);
     return;
   }
 
+  raiz.classList.add('con-3d');
+  actualizarTramo('inicio', 0);
   prepararLineas(secciones);
 
   let Nube;
   try {
     ({ Nube } = await import('./nube.js'));
   } catch {
-    activarSin3D();
+    activarSin3D(secciones);
     return;
   }
 
@@ -227,9 +239,12 @@ async function iniciar() {
   let ultimoMs = 0;
   let rafId = 0;
   let orientacionTimer = 0;
-  let nube = null;
+  let observadorContacto;
+  let ajusteOrbe = 0;
+  let opacidadOrbe = 1;
 
   function limpiarTodo() {
+    observadorContacto?.disconnect();
     if (rafId) {
       cancelAnimationFrame(rafId);
       rafId = 0;
@@ -247,7 +262,7 @@ async function iniciar() {
       nube.destruir();
       nube = null;
     }
-    activarSin3D();
+    activarSin3D(secciones);
   }
 
   nube = new Nube(canvas, {
@@ -264,6 +279,21 @@ async function iniciar() {
     return;
   }
 
+  function medirContacto(zona) {
+    const titulo = contacto.el.querySelector('.zona-texto');
+    const libre = titulo.getBoundingClientRect().top - contacto.el.getBoundingClientRect().top;
+    contacto.alto = contacto.el.offsetHeight;
+    ajusteOrbe = 0;
+    opacidadOrbe = 1;
+    if (!zona.vertical) return;
+
+    // El panel define el espacio disponible, incluso si la sección crece.
+    const diametro = Math.min(zona.ancho * anchoActual, zona.alto * altoActual);
+    const centro = Math.max(diametro * 0.46, libre / 2);
+    ajusteOrbe = centro - zona.y * altoActual;
+    opacidadOrbe = libre < 120 ? 0.24 : 1;
+  }
+
   function medirSecciones() {
     if (!nube) return;
     anchoActual = window.innerWidth;
@@ -272,8 +302,24 @@ async function iniciar() {
       const s = secciones[i];
       s.top = s.el.offsetTop;
       s.alto = s.el.offsetHeight;
+      const texto = s.el.querySelector('.zona-texto, .prueba-texto');
+      const caja = texto.getBoundingClientRect();
+      const rango = document.createRange();
+      let ancho = 0;
+      for (const linea of texto.querySelectorAll('.linea-texto, .enlace-prueba')) {
+        rango.selectNodeContents(linea);
+        ancho = Math.max(ancho, rango.getBoundingClientRect().width);
+      }
+      s.texto = {
+        x: caja.left,
+        ancho: ancho || caja.width,
+        y: caja.top - (texto.closest('.tramo-fijo') || s.el).getBoundingClientRect().top,
+        alto: caja.height,
+      };
     }
-    nube.redimensionar(anchoActual, altoActual, obtenerZona(anchoActual, altoActual));
+    const zona = obtenerZona(anchoActual, altoActual);
+    medirContacto(zona);
+    nube.redimensionar(anchoActual, altoActual, zona);
   }
 
   function calcularEstadoScroll(y) {
@@ -311,7 +357,7 @@ async function iniciar() {
         const recorridoFijo = Math.max(1, actual.alto - vh);
         const pFijo = limitar((y - actual.top) / recorridoFijo);
         solidez = mezclar(0.72, 1, suavizarPaso(pFijo / 0.08));
-        fondo = suavizarPaso((pFijo - 0.16) / 0.08);
+        fondo = suavizarPaso((pFijo - 0.10) / 0.20);
       }
     } else if (actual.id === 'prueba') {
       if (enEntrada) {
@@ -322,7 +368,7 @@ async function iniciar() {
         solidez = 1;
         fondo = 1;
       } else {
-        // #prueba tapa por completo el canvas: ya puede cambiar a orbe sin verse
+        // El encuadre de la llave ya salió de la ventana.
         formaA = 'orbe';
         formaB = 'orbe';
         mezcla = 0;
@@ -361,6 +407,7 @@ async function iniciar() {
     }
 
     const cruceFondo = fondo > 0.12 && fondo < 0.88;
+    let idVisible = actual.id;
     for (let i = 0; i < secciones.length; i++) {
       const s = secciones[i];
       if (s.id === 'prueba') {
@@ -368,17 +415,21 @@ async function iniciar() {
         s.el.classList.toggle('esta-activo', enVista);
         if (enVista) {
           s.el.classList.add('esta-revelada');
+          idVisible = s.id;
         }
         continue;
       }
 
       const recorridoFijo = Math.max(1, s.alto - vh);
       const p = (y - s.top) / recorridoFijo;
-      const dentroMeseta = p >= s.mesetaIni && p <= s.mesetaFin;
+      const visibleReal = s.id === 'real' && p >= s.mesetaIni && y <= s.top + s.alto;
+      const visibleForma = i > 0 && i < secciones.length - 1 && s.id !== 'real' &&
+        y >= s.top - vh * 0.3 && y <= s.top + (s.alto - vh) + vh * 0.35;
       const visibleInicio = i === 0 && y < s.top + s.alto - vh * 0.65;
       const visibleFin = i === secciones.length - 1 && y >= s.top - vh * 0.25;
-      const activo = !cruceFondo && (visibleInicio || visibleFin || (p >= 0 && dentroMeseta));
+      const activo = !cruceFondo && (visibleInicio || visibleFin || visibleForma || visibleReal);
       s.el.classList.toggle('esta-activo', activo);
+      if (activo) idVisible = s.id;
     }
 
     return {
@@ -387,6 +438,7 @@ async function iniciar() {
       mezcla,
       solidez,
       fondo,
+      idVisible,
     };
   }
 
@@ -397,16 +449,21 @@ async function iniciar() {
   function acompanarContenido() {
     const y = window.scrollY;
     const subida = limitar(y - (prueba.top - altoActual), 0, altoActual);
-    const porEntrar = limitar(contacto.top - y, 0, altoActual);
-    const enContacto = y > contacto.top - altoActual;
-    nube.desplazar(enContacto ? porEntrar : -subida);
-    nube.pausar(y >= prueba.top && !enContacto);
+    const porEntrar = limitar(contacto.top - y, -altoActual, altoActual);
+    const enContacto = y >= prueba.top && y > contacto.top - altoActual;
+    const tramo = enContacto ? contacto : secciones.find(s => s.id === raiz.dataset.tramo);
+    const texto = tramo.texto;
+    const arriba = limitar(tramo.top - y, altoActual - tramo.alto, 0);
+    const desplazamiento = enContacto ? porEntrar + ajusteOrbe : -subida;
+    const yTexto = texto.y + (enContacto || tramo === prueba ? tramo.top - y : arriba);
+    nube.desplazar(desplazamiento, enContacto ? opacidadOrbe : 1, texto, yTexto);
   }
 
   function aplicar() {
     const estado = calcularEstadoScroll(scrollSuave);
-    nube.progreso(estado);
-    actualizarTemaDOM(estado.fondo);
+    const avance = limitar(scrollSuave / Math.max(1, contacto.top + contacto.alto - altoActual));
+    nube.progreso({ ...estado, tema, avance, tactil: mqlTactil.matches });
+    actualizarTramo(estado.idVisible, estado.fondo);
     acompanarContenido();
   }
 
@@ -420,16 +477,16 @@ async function iniciar() {
     const factor = 1 - Math.exp(-9 * dt);
     scrollSuave += (scrollObjetivo - scrollSuave) * factor;
 
-    // El suavizado nunca queda del otro lado de #prueba: ahí cambia la figura
-    scrollSuave = scrollObjetivo >= prueba.top
-      ? Math.max(scrollSuave, prueba.top)
-      : Math.min(scrollSuave, prueba.top - 1);
-
-    if (Math.abs(scrollObjetivo - scrollSuave) > 0.25) {
-      rafId = requestAnimationFrame(cuadro);
-    } else {
-      scrollSuave = scrollObjetivo;
+    if (sentidoTema) {
+      tema.progreso = limitar(tema.progreso + sentidoTema * dt / 1.2);
+      if (tema.progreso === 0 || tema.progreso === 1) {
+        if (tema.progreso === 1) tema.invertido = !tema.invertido;
+        tema.progreso = 0;
+        sentidoTema = 0;
+      }
     }
+    if (Math.abs(scrollObjetivo - scrollSuave) <= 0.25) scrollSuave = scrollObjetivo;
+    if (sentidoTema || scrollObjetivo !== scrollSuave) rafId = requestAnimationFrame(cuadro);
     aplicar();
   }
 
@@ -442,19 +499,21 @@ async function iniciar() {
 
   function onScroll() {
     scrollObjetivo = window.scrollY;
-    if (nube) acompanarContenido();
+    const cruzaPrueba = (scrollObjetivo >= prueba.top) !== (scrollSuave >= prueba.top);
     if (Math.abs(scrollObjetivo - scrollSuave) > altoActual * 1.6) {
       scrollSuave = scrollObjetivo;
+      aplicar();
+    } else if (cruzaPrueba) {
+      // Cambiar la figura y el encuadre juntos al cruzar #prueba.
+      scrollSuave = scrollObjetivo >= prueba.top ? prueba.top : prueba.top - 1;
+      aplicar();
+    } else {
+      acompanarContenido();
     }
     pedirCuadro();
   }
 
   function onResize() {
-    const nuevoAncho = window.innerWidth;
-    const nuevoAlto = window.innerHeight;
-    if (nuevoAncho === anchoActual && (mqlTactil.matches || Math.abs(nuevoAlto - altoActual) < 130)) {
-      return;
-    }
     medirSecciones();
     pedirCuadro();
   }
@@ -482,6 +541,8 @@ async function iniciar() {
 
   medirSecciones();
   aplicar();
+  observadorContacto = new ResizeObserver(onResize);
+  observadorContacto.observe(contacto.el.querySelector('.panel'));
   document.fonts.ready.then(() => { medirSecciones(); pedirCuadro(); });
 
   window.addEventListener('scroll', onScroll, { passive: true });

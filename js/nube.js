@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Fondo, GLSL_TINTA } from './fondo.js';
 
 const MAX_PUNTOS = 40000;
 const RADIO_OBJETO = 1.15;
 const FOV_GRADOS = 38;
 const COLOR_CLARO = new THREE.Color('#f4f4f2');
-const COLOR_OSCURO = new THREE.Color('#141414');
 const TINTES_FORMA = {
   orbe: COLOR_CLARO,
   tijera: new THREE.Color('#dce6f2'),
@@ -157,8 +157,9 @@ const VERTEX_PUNTOS = /* glsl */ `
 `;
 
 const FRAGMENT_PUNTOS = /* glsl */ `
+  ${GLSL_TINTA}
   uniform vec3 uColor;
-  uniform float uFondo;
+  uniform vec2 uOrbeContacto;
 
   varying float vProfundidad;
   varying float vVis;
@@ -178,12 +179,13 @@ const FRAGMENT_PUNTOS = /* glsl */ `
     float brilloContorno = smoothstep(0.4, 0.95, vContorno) * 0.35;
 
     vec3 colClaro = mix(uColor, vec3(1.0), clamp(vBrillo * 0.45 + brilloContorno * 0.25, 0.0, 0.8));
-    vec3 colOscuro = mix(uColor, vec3(0.52, 0.54, 0.56), clamp(vBrillo * 0.65, 0.0, 0.75));
-    vec3 col = mix(colClaro, colOscuro, step(0.5, uFondo));
+    vec3 colOscuro = mix(vec3(0.08), vec3(0.52, 0.54, 0.56), clamp(vBrillo * 0.65, 0.0, 0.75));
+    vec3 col = mix(colClaro, colOscuro, mascaraTinta(pixelVentana()));
 
     float alfa = clamp(borde * alfaProf * vVis * (1.0 + vBrillo * 0.45 + brilloContorno * 0.5), 0.0, 1.0);
 
-    gl_FragColor = vec4(col, alfa);
+    float trasTitulo = smoothstep(uOrbeContacto.y - 48.0, uOrbeContacto.y, pixelVentana().y);
+    gl_FragColor = vec4(col, alfa * uOrbeContacto.x * (1.0 - 0.85 * trasTitulo));
   }
 `;
 
@@ -336,6 +338,7 @@ export class Nube {
       mezcla: 0,
       solidez: 0,
       fondo: 0,
+      tema: { x: 0, y: 0, progreso: 0, invertido: false },
     };
 
     this.zona = { x: 0.72, y: 0.5, ancho: 0.44, alto: 0.8 };
@@ -344,9 +347,7 @@ export class Nube {
     this.rafId = 0;
     this.destruido = false;
     this.contextoPerdido = false;
-    this.pausado = false;
-    this.colorAuxA = new THREE.Color();
-    this.colorAuxB = new THREE.Color();
+    this.fondo = new Fondo();
 
     this.rotY = 0;
     this.rotX = 0;
@@ -412,6 +413,7 @@ export class Nube {
     );
 
     this.escena.environment = crearEntornoEstudio(this.renderer);
+    this.renderer.autoClear = false;
 
     const luzClave = new THREE.DirectionalLight(0xffffff, 1.1);
     luzClave.position.set(3, 4, 5);
@@ -432,6 +434,17 @@ export class Nube {
       depthWrite: false,
       opacity: 0,
     });
+    matSombra.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, this.fondo.tinta);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>\n${GLSL_TINTA}`)
+        .replace('#include <opaque_fragment>', /* glsl */ `
+          float claro = mascaraTinta(pixelVentana());
+          outgoingLight = mix(vec3(0.06), outgoingLight, claro);
+          diffuseColor.a *= mix(0.35, 1.0, claro);
+          #include <opaque_fragment>
+        `);
+    };
     this.sombraMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.65), matSombra);
     this.sombraMesh.rotation.x = -Math.PI * 0.38;
     this.sombraMesh.visible = false;
@@ -453,13 +466,14 @@ export class Nube {
       transparent: true,
       depthWrite: false,
       uniforms: {
+        ...this.fondo.tinta,
         uMezcla: { value: 0 },
         uTiempo: { value: 0 },
         uTamano: { value: 2.45 },
         uDpr: { value: this.dpr },
         uDistCamara: { value: 4.1 },
         uColor: { value: COLOR_CLARO.clone() },
-        uFondo: { value: 0 },
+        uOrbeContacto: { value: new THREE.Vector2(1, window.innerHeight + 48) },
         uSolidez: { value: 0 },
         uEsOrbeA: { value: 1 },
         uEsOrbeB: { value: 1 },
@@ -496,7 +510,7 @@ export class Nube {
     window.addEventListener('pointercancel', this._onPointerLeave, { passive: true });
     document.addEventListener('visibilitychange', this._onVisibilityChange);
 
-    if (!document.hidden && !this.pausado) {
+    if (!document.hidden) {
       this._arrancarBucle();
     }
 
@@ -524,6 +538,7 @@ export class Nube {
 
     mat.customProgramCacheKey = () => 'disolver-foco-v2';
     mat.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, this.fondo.tinta);
       shader.uniforms.uDisolver = uDisolver;
       shader.uniforms.uFoco = uFoco;
       shader.uniforms.uVistaDir = uVistaDir;
@@ -547,6 +562,7 @@ export class Nube {
           uniform vec4 uFoco;
           uniform vec3 uVistaDir;
           varying vec3 vPosLocal;
+          ${GLSL_TINTA}
           ${GLSL_REVELADO}
           `
         )
@@ -562,6 +578,8 @@ export class Nube {
           '#include <opaque_fragment>',
           /* glsl */ `
           outgoingLight += vec3(0.96, 0.96, 0.94) * revRes.y * 1.15;
+          float claro = mascaraTinta(pixelVentana());
+          outgoingLight = mix(outgoingLight * 1.3 + vec3(0.025), outgoingLight * 0.72, claro);
           #include <opaque_fragment>
           `
         );
@@ -685,29 +703,12 @@ export class Nube {
 
     if (this.materialPuntos) {
       this.materialPuntos.uniforms.uMezcla.value = this.estado.mezcla;
-      this.materialPuntos.uniforms.uFondo.value = this.estado.fondo;
       this.materialPuntos.uniforms.uEsOrbeA.value = this.estado.formaA === 'orbe' ? 1 : 0;
       this.materialPuntos.uniforms.uEsOrbeB.value = this.estado.formaB === 'orbe' ? 1 : 0;
 
       const tinteA = TINTES_FORMA[this.estado.formaA] || COLOR_CLARO;
       const tinteB = TINTES_FORMA[this.estado.formaB] || COLOR_CLARO;
-      this.colorAuxA.copy(tinteA).lerp(COLOR_OSCURO, this.estado.fondo);
-      this.colorAuxB.copy(tinteB).lerp(COLOR_OSCURO, this.estado.fondo);
-      this.materialPuntos.uniforms.uColor.value.copy(this.colorAuxA).lerp(this.colorAuxB, this.estado.mezcla);
-    }
-  }
-
-  pausar(pausado) {
-    const nuevoEstado = Boolean(pausado);
-    if (this.pausado === nuevoEstado) return;
-    this.pausado = nuevoEstado;
-    if (this.pausado) {
-      // Último cuadro con el estado nuevo: al destaparse no asoma la figura anterior
-      if (!this.contextoPerdido && this.renderer) this._dibujar(0);
-      this._detenerBucle();
-      this.ultimoMs = 0;
-    } else if (!document.hidden && !this.destruido && !this.contextoPerdido) {
-      this._arrancarBucle();
+      this.materialPuntos.uniforms.uColor.value.copy(tinteA).lerp(tinteB, this.estado.mezcla);
     }
   }
 
@@ -738,10 +739,11 @@ export class Nube {
     }
 
     this.renderer.setSize(w, h, false);
+    this.fondo.redimensionar(this.renderer, w, h, this.zona, this.escalonesBajados);
 
     const aspecto = w / h;
     this.camara.aspect = aspecto;
-    this.camara.updateProjectionMatrix();
+    this.camara.setViewOffset(w, h, 0, -this.desplazamiento, w, h);
 
     const tanMedio = Math.tan(THREE.MathUtils.degToRad(FOV_GRADOS) * 0.5);
     const distH = RADIO_OBJETO / (Math.max(0.2, this.zona.alto) * tanMedio);
@@ -779,14 +781,19 @@ export class Nube {
 
   _aNdc(x, y) {
     this.ndcPuntero.x = (x / Math.max(1, window.innerWidth)) * 2 - 1;
-    this.ndcPuntero.y = -((y - this.desplazamiento) / Math.max(1, window.innerHeight)) * 2 + 1;
+    this.ndcPuntero.y = -(y / Math.max(1, window.innerHeight)) * 2 + 1;
   }
 
-  // El canvas acompaña al contenido cuando una sección opaca entra o sale
-  desplazar(px) {
+  // El encuadre de las figuras acompaña al contenido sobre el fondo fijo.
+  desplazar(px, opacidad, texto, arriba) {
+    const limite = this.zona.vertical && this.estado.idVisible === 'contacto'
+      ? arriba : this.fondo.tinta.uVentana.value.y + 48;
+    this.materialPuntos.uniforms.uOrbeContacto.value.set(opacidad, limite);
+    this.fondo.material.uniforms.uTexto.value.set(texto.x, arriba, texto.ancho, texto.alto);
     if (px === this.desplazamiento) return;
     this.desplazamiento = px;
-    this.canvas.style.transform = px ? `translate3d(0, ${px}px, 0)` : '';
+    const { x: w, y: h } = this.fondo.tinta.uVentana.value;
+    this.camara.setViewOffset(w, h, 0, -px, w, h);
   }
 
   _registrarInteraccion() {
@@ -871,7 +878,7 @@ export class Nube {
     if (document.hidden) {
       this._detenerBucle();
       this.ultimoMs = 0;
-    } else if (!this.destruido && !this.contextoPerdido && !this.pausado) {
+    } else if (!this.destruido && !this.contextoPerdido) {
       this._arrancarBucle();
     }
   }
@@ -885,7 +892,7 @@ export class Nube {
 
   _onContextRestored() {
     this.contextoPerdido = false;
-    if (!document.hidden && !this.destruido && !this.pausado) {
+    if (!document.hidden && !this.destruido) {
       this._arrancarBucle();
     }
   }
@@ -930,6 +937,8 @@ export class Nube {
         }
         if (this.renderer) {
           this.renderer.setPixelRatio(1);
+          const { x, y } = this.fondo.tinta.uVentana.value;
+          this.fondo.redimensionar(this.renderer, x, y, this.zona, this.escalonesBajados);
         }
         if (this.materialPuntos) {
           this.materialPuntos.uniforms.uDpr.value = 1;
@@ -1053,7 +1062,7 @@ export class Nube {
 
   _bucle(ms) {
     this.rafId = 0;
-    if (this.destruido || document.hidden || this.contextoPerdido || this.pausado) return;
+    if (this.destruido || document.hidden || this.contextoPerdido) return;
 
     const deltaMs = this.ultimoMs ? Math.min(100, ms - this.ultimoMs) : 16.67;
     this.ultimoMs = ms;
@@ -1067,7 +1076,12 @@ export class Nube {
   }
 
   _dibujar(dt) {
-    const { formaA, formaB, mezcla, fondo } = this.estado;
+    const puntero = this.punteroMouseDentro ? this.puntero : null;
+    this.fondo.dibujar(this.renderer, this.tiempo, this.estado, puntero, this.desplazamiento);
+    if (Math.abs(this.desplazamiento) >= this.fondo.tinta.uVentana.value.y) return;
+    this.renderer.clearDepth();
+
+    const { formaA, formaB, mezcla } = this.estado;
     const alargada = (f) => (f === 'tijera' || f === 'llave' ? 1 : 0);
     const pesoForma = THREE.MathUtils.lerp(alargada(formaA), alargada(formaB), mezcla);
     let escala = 1 + (this.aumento - 1) * pesoForma;
@@ -1091,13 +1105,6 @@ export class Nube {
     const hayRevelado = solidezEfectiva > 0.001 || this.uFoco.value.w > 0.001;
     for (const [nombre, modelo] of this.modelos.entries()) {
       modelo.visible = hayRevelado && nombre === formaQuieta;
-      if (!modelo.visible) continue;
-      // Sobre blanco se baja el entorno para que el acero no se funda con el fondo
-      const intensidad = THREE.MathUtils.lerp(1.3, 1, fondo);
-      modelo.traverse((hijo) => {
-        // El estudio es para metal; en la corteza solo rellena, para que no se lave
-        if (hijo.isMesh) hijo.material.envMapIntensity = hijo.material.metalness < 0.5 ? 0.65 : intensidad;
-      });
     }
 
     if (this.puntosMesh) {
@@ -1105,14 +1112,12 @@ export class Nube {
     }
 
     if (this.sombraMesh) {
-      const opacidadSombra = formaQuieta === 'orbe' ? 0 : solidezEfectiva * this.estado.fondo * 0.55;
+      const opacidadSombra = formaQuieta === 'orbe' ? 0 : solidezEfectiva * 0.55;
       this.sombraMesh.material.opacity = opacidadSombra;
       this.sombraMesh.visible = opacidadSombra > 0.005;
     }
 
-    if (this.renderer && this.escena && this.camara) {
-      this.renderer.render(this.escena, this.camara);
-    }
+    this.renderer.render(this.escena, this.camara);
   }
 
   destruir() {
@@ -1130,6 +1135,7 @@ export class Nube {
     document.removeEventListener('visibilitychange', this._onVisibilityChange);
 
     if (this.geometriaPuntos) this.geometriaPuntos.dispose();
+    this.fondo.destruir();
     if (this.materialPuntos) this.materialPuntos.dispose();
     if (this.escena?.environment) this.escena.environment.dispose();
 

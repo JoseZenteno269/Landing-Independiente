@@ -1,0 +1,361 @@
+#contacto {
+  height: auto;
+  color: var(--negro);
+  --superficie: #efefec;
+  --hundido: #e7e7e4;
+  background-color: var(--blanco);
+  --tinta-suave: #4a4a47;
+  --sombra: rgba(125, 121, 114, 0.36);
+  --luz: rgba(255, 255, 255, 0.98);
+  --borde: #777773;
+}
+
+html[data-base] #contacto {
+  color: var(--tinta);
+}
+
+html.con-3d[data-base="oscuro"] #contacto,
+html.sin-3d[data-tema="invertido"] #contacto {
+  --superficie: #1d1e22;
+  --hundido: #17181c;
+  --tinta-suave: #b6b6b2;
+  --sombra: rgba(0, 0, 0, 0.6);
+  --luz: rgba(255, 255, 255, 0.05);
+  --borde: #848480;
+}
+
+#contacto .tramo-fijo {
+  position: relative;
+  height: auto;
+  min-height: 100svh;
+  min-height: 100dvh;
+  padding-top: max(20px, env(safe-area-inset-top));
+  padding-bottom: calc(20px + var(--reserva-abajo, 0px));
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: end;
+  justify-items: center;
+  gap: 16px;
+}
+
+#contacto .zona-texto {
+  grid-column: 1;
+  grid-row: 1;
+  justify-self: center;
+  text-align: center;
+}
+
+.panel {
+  --relieve: 4px 4px 10px var(--sombra), -4px -4px 10px var(--luz);
+  --pozo: inset 3px 3px 7px var(--sombra), inset -3px -3px 7px var(--luz);
+  --acento: #f05a3c;
+  width: min(100%, 420px);
+  padding: clamp(14px, 5vw, 24px);
+  border-radius: 30px;
+  background: var(--superficie);
+  box-shadow: 14px 14px 32px var(--sombra), -14px -14px 32px var(--luz),
+    inset 1px 1px 1px var(--luz);
+  display: grid;
+  gap: 18px;
+  align-items: center;
+  transition: opacity 0.45s ease, transform 0.65s var(--curva);
+}
+
+html.con-3d #contacto:not(.esta-activo) .panel:not(:focus-within) {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.progreso {
+  position: relative;
+  width: clamp(84px, 14svh, 116px);
+  aspect-ratio: 1;
+  justify-self: center;
+  background: var(--hundido);
+  box-shadow: inset 5px 5px 11px var(--sombra), inset -5px -5px 11px var(--luz);
+  border-radius: 50%;
+}
+
+.anillo,
+.orbe,
+.orbe canvas,
+.tilde {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.anillo {
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: var(--borde);
+  stroke-width: 3;
+}
+
+.avance {
+  stroke: var(--acento);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transition: stroke-dashoffset 0.45s var(--curva);
+}
+
+.progreso[aria-valuenow="0"] .avance {
+  opacity: 0;
+}
+
+.progreso[aria-valuenow="50"] .avance {
+  stroke-dashoffset: 50;
+}
+
+.progreso[aria-valuenow="100"] .avance {
+  stroke-dashoffset: 0;
+}
+
+.orbe {
+  inset: 12%;
+  width: 76%;
+  height: 76%;
+  border-radius: 50%;
+  background: var(--superficie);
+  box-shadow: 6px 6px 13px var(--sombra), -5px -5px 11px var(--luz),
+    inset 1px 1px 2px var(--luz);
+}
+
+.orbe canvas,
+.tilde {
+  transition: opacity 0.25s ease, transform 0.4s var(--curva);
+}
+
+.tilde {
+  fill: none;
+  stroke: var(--acento);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transform: scale(0.3);
+}
+
+.progreso[aria-valuenow="100"] canvas {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+.progreso[aria-valuenow="100"] .tilde {
+  opacity: 1;
+  transform: scale(0.52);
+}
+
+.campos {
+  min-width: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.campos fieldset {
+  min-width: 0;
+  margin: 0 0 8px;
+  padding: 0;
+  border: 0;
+}
+
+.campos legend,
+.campos > label {
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 0;
+}
+
+.opciones {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  margin-top: 8px;
+  padding: 4px;
+  border-radius: 26px;
+  background: var(--hundido);
+  box-shadow: var(--pozo);
+}
+
+.opciones label {
+  position: relative;
+  cursor: pointer;
+}
+
+.opciones input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.opciones span {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+  border: 1px solid transparent;
+  border-radius: 22px;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.opciones input:checked + span {
+  background: var(--superficie);
+  box-shadow: var(--relieve);
+  border-color: var(--borde);
+  font-weight: 600;
+}
+
+.opciones input:focus-visible + span {
+  outline: 2px solid;
+  outline-offset: -4px;
+}
+
+#frase {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  font: inherit;
+  color: inherit;
+  background: var(--hundido);
+  box-shadow: var(--pozo);
+}
+
+#frase::placeholder,
+.campos p {
+  color: var(--tinta-suave);
+  opacity: 1;
+}
+
+#contacto .boton-contacto {
+  margin-top: 8px;
+  padding: 0 12px;
+  border-radius: 24px;
+  font-size: 1rem;
+  font-weight: 600;
+  background-color: var(--negro);
+  color: var(--blanco);
+  border: 0;
+  box-shadow: var(--relieve);
+}
+
+html.con-3d[data-base="oscuro"] #contacto .boton-contacto,
+html.sin-3d[data-tema="invertido"] #contacto .boton-contacto {
+  background-color: var(--blanco);
+  color: var(--negro);
+}
+
+#contacto .boton-contacto:focus-visible {
+  outline-color: var(--borde);
+}
+
+#contacto .boton-contacto:hover {
+  box-shadow: none;
+}
+
+.campos p {
+  text-align: center;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 374px), (orientation: landscape) and (max-height: 500px) {
+  .opciones {
+    grid-template-columns: 1fr 1fr;
+    border-radius: 22px;
+  }
+}
+
+@media (max-height: 680px) {
+  #contacto .tramo-fijo {
+    gap: 12px;
+    padding-bottom: calc(12px + var(--reserva-abajo, 0px));
+  }
+
+  .panel {
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .progreso {
+    width: 72px;
+  }
+
+  .campos fieldset,
+  #contacto .boton-contacto {
+    margin: 0;
+  }
+}
+
+@media (min-width: 1024px) {
+  #contacto .tramo-fijo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: center;
+    justify-items: start;
+    padding-block: max(var(--pad-y), env(safe-area-inset-top));
+    gap: 28px;
+  }
+
+  #contacto .zona-texto {
+    justify-self: start;
+    text-align: left;
+  }
+
+  #contacto .panel {
+    grid-column: 1;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 1023px) and (orientation: landscape) and (max-height: 500px) {
+  #contacto .tramo-fijo {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    align-content: center;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+    gap: 12px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .panel {
+    grid-template-columns: auto minmax(0, 1fr);
+    padding: 14px;
+    gap: 12px;
+  }
+
+  .panel:has(.progreso[hidden]) {
+    grid-template-columns: 1fr;
+  }
+
+  .progreso {
+    width: 84px;
+  }
+
+  .campos {
+    gap: 6px;
+  }
+
+  .campos fieldset,
+  .opciones,
+  #contacto .boton-contacto {
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .avance,
+  .orbe canvas,
+  .tilde {
+    transition: none;
+  }
+}

@@ -9,6 +9,8 @@
   <link rel="icon" href="data:,">
   <link rel="preload" as="font" type="font/woff2" href="assets/fuentes/familjen-grotesk.woff2" crossorigin>
   <link rel="stylesheet" href="css/estilos.css">
+  <link rel="stylesheet" href="css/barra.css">
+  <link rel="stylesheet" href="css/panel.css">
   <script type="importmap">
     {
       "imports": {
@@ -23,8 +25,47 @@
 
   <header class="cabecera">
     <a class="marca" href="#inicio">Tu marca</a>
-    <a class="enlace-cabecera" href="#contacto">Contame tu idea</a>
   </header>
+
+  <nav class="barra" aria-label="Recorrido">
+    <button class="expandir" type="button" aria-label="Expandir menú" aria-expanded="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg>
+    </button>
+    <div class="enlaces-barra">
+      <a href="#inicio" aria-current="location">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z"/></svg>
+        <span>Inicio</span>
+      </a>
+      <a href="#formas">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-12 5 3 3 5-5"/></svg>
+        <span>Turnos</span>
+      </a>
+      <a href="#forma-pan">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16l1 13H3zM8 9V7a4 4 0 0 1 8 0v2"/></svg>
+        <span>Pedidos</span>
+      </a>
+      <a href="#forma-llave">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v14H3zM8 7V4h8v3M3 12q9 5 18 0m-9 1v3"/></svg>
+        <span>Trabajos</span>
+      </a>
+      <a href="#prueba">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 16l4-5 2 2 3-5"/></svg>
+        <span>Caso real</span>
+      </a>
+      <a href="#contacto">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11a9 9 0 0 1-13 8l-5 2 1-5a9 9 0 1 1 17-5ZM8 11h.1m3.9 0h.1m3.9 0h.1"/></svg>
+        <span>Contacto</span>
+      </a>
+    </div>
+    <button class="tema" type="button" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/>
+      </svg>
+      <span>Invertir tema</span>
+    </button>
+  </nav>
 
   <canvas id="escena" aria-hidden="true"></canvas>
 
@@ -181,18 +222,48 @@
           <h2 class="titulo-tramo">
             <span class="linea"><span class="linea-texto">¿Y el tuyo?</span></span>
           </h2>
-          <a
-            id="boton-whatsapp"
-            class="boton-contacto"
-            href="https://wa.me/?text=Hola%2C%20te%20quiero%20contar%20mi%20idea"
-            target="_blank"
-            rel="noopener noreferrer"
-          >Contame tu idea</a>
+        </div>
+        <div class="panel">
+          <div class="progreso" role="progressbar" aria-label="Progreso de tu idea" aria-valuenow="0" hidden>
+            <svg class="anillo" viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="47"/>
+              <circle class="avance" cx="50" cy="50" r="47" pathLength="100"/>
+            </svg>
+            <div class="orbe">
+              <canvas aria-hidden="true"></canvas>
+              <svg class="tilde" viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M5 16l7 7L27 8"/>
+              </svg>
+            </div>
+          </div>
+          <div class="campos">
+            <fieldset hidden>
+              <legend>¿Qué necesitás?</legend>
+              <div class="opciones">
+                <label><input type="radio" name="necesidad" value="Turnos"><span>Turnos</span></label>
+                <label><input type="radio" name="necesidad" value="Pedidos"><span>Pedidos</span></label>
+                <label><input type="radio" name="necesidad" value="Trabajos"><span>Trabajos</span></label>
+                <label><input type="radio" name="necesidad" value="Otra cosa"><span>Otra cosa</span></label>
+              </div>
+            </fieldset>
+            <label for="frase" hidden>Contámelo en una frase</label>
+            <input id="frase" type="text" maxlength="160" placeholder="Quiero que mis clientes…" hidden>
+            <a
+              id="boton-whatsapp"
+              class="boton-contacto"
+              href="https://wa.me/?text=Hola%2C%20te%20quiero%20contar%20mi%20idea"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Contame tu idea</a>
+            <p>Se abre WhatsApp con el mensaje listo.</p>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
   <script type="module" src="js/pagina.js"></script>
+  <script type="module" src="js/barra.js"></script>
+  <script type="module" src="js/panel.js"></script>
 </body>
 </html>

@@ -77,9 +77,9 @@ a {
   top: max(1rem, env(safe-area-inset-top));
 }
 
-/* Encabezado fijo mínimo */
+/* Encabezado */
 .cabecera {
-  position: fixed;
+  position: absolute;
   top: 0;
   left: 0;
   right: 0;
@@ -89,11 +89,9 @@ a {
   justify-content: space-between;
   gap: 1rem;
   padding-top: max(var(--pad-y), env(safe-area-inset-top));
-  padding-left: max(var(--pad-x), env(safe-area-inset-left));
+  padding-left: calc(max(var(--pad-x), env(safe-area-inset-left)) + var(--reserva-izq, 0px));
   padding-right: max(var(--pad-x), env(safe-area-inset-right));
   padding-bottom: 0.75rem;
-  color: #ffffff;
-  mix-blend-mode: difference;
   pointer-events: none;
 }
 
@@ -111,29 +109,6 @@ a {
 
 .marca {
   font-weight: 600;
-}
-
-.enlace-cabecera {
-  position: relative;
-}
-
-.enlace-cabecera::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 10px;
-  height: 1px;
-  background: currentColor;
-  transform: scaleX(0);
-  transform-origin: right center;
-  transition: transform 0.35s var(--curva);
-}
-
-.enlace-cabecera:hover::after,
-.enlace-cabecera:focus-visible::after {
-  transform: scaleX(1);
-  transform-origin: left center;
 }
 
 /* Canvas fijo 3D */
@@ -166,19 +141,21 @@ main {
   align-items: center;
 }
 
-.tramo--inicio,
-.tramo--forma {
-  background-color: var(--negro);
-  color: var(--blanco);
+html:not(.con-3d) .tramo {
+  --fondo: var(--negro);
+  --tinta: var(--blanco);
   --tinta-suave: #a8a8a4;
+  color: var(--tinta);
+  background-color: var(--fondo);
+  color-scheme: dark;
 }
 
-.tramo--real,
-.tramo--prueba,
-.tramo--contacto {
-  background-color: var(--blanco);
-  color: var(--negro);
+html:not(.con-3d):not([data-tema]) :is(.tramo--real, .tramo--prueba, .tramo--contacto),
+html.sin-3d[data-tema="invertido"] :is(.tramo--inicio, .tramo--forma) {
+  --fondo: var(--blanco);
+  --tinta: var(--negro);
   --tinta-suave: #4a4a47;
+  color-scheme: light;
 }
 
 .tramo-fijo {
@@ -186,8 +163,8 @@ main {
   min-height: 85vh;
   min-height: 85svh;
   padding-top: max(5.5rem, env(safe-area-inset-top));
-  padding-bottom: max(3rem, env(safe-area-inset-bottom));
-  padding-left: max(var(--pad-x), env(safe-area-inset-left));
+  padding-bottom: calc(max(3rem, env(safe-area-inset-bottom)) + var(--reserva-abajo, 0px));
+  padding-left: calc(max(var(--pad-x), env(safe-area-inset-left)) + var(--reserva-izq, 0px));
   padding-right: max(var(--pad-x), env(safe-area-inset-right));
   display: grid;
   grid-template-columns: 1fr;
@@ -223,39 +200,42 @@ html.con-3d .tramo {
 }
 
 html.con-3d .tramo--inicio {
-  height: 115vh;
-  height: 115svh;
+  height: 150vh;
+  height: 150svh;
 }
 
 html.con-3d .tramo--forma {
-  height: 145vh;
-  height: 145svh;
+  height: 240vh;
+  height: 240svh;
 }
 
 html.con-3d .tramo--real {
-  height: 170vh;
-  height: 170svh;
+  height: 270vh;
+  height: 270svh;
 }
 
 html.con-3d .tramo--prueba {
-  background-color: var(--blanco);
-  color: var(--negro);
-  --tinta-suave: #4a4a47;
   z-index: 25;
   height: auto;
   min-height: 100vh;
   min-height: 100svh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
 }
 
-html.con-3d .tramo--contacto {
-  height: 100vh;
-  height: 100svh;
+.tramo--contacto {
+  height: auto;
+  min-height: 100vh;
   min-height: 100svh;
 }
 
-html.con-3d .tramo-fijo {
+html.con-3d #contacto {
+  background-color: transparent;
+  color: inherit;
+}
+
+html.con-3d .tramo:not(#contacto) .tramo-fijo {
   position: sticky;
   top: 0;
   height: 100vh;
@@ -316,13 +296,26 @@ p {
 html.con-3d .tramo:not(.tramo--inicio) .linea-texto {
   opacity: 0;
   transform: translate3d(0, 108%, 0);
-  transition: transform 0.72s var(--curva), opacity 0.5s ease;
+  transition: transform 0.55s var(--curva), opacity 0.35s ease;
   transition-delay: var(--retardo, 0ms);
 }
 
 html.con-3d .tramo.esta-activo .linea-texto {
   opacity: 1;
   transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.con-3d .tramo--forma.esta-activo .titulo-tramo .linea-texto {
+    animation: salto-cromatico 260ms steps(1, end);
+  }
+
+  @keyframes salto-cromatico {
+    0%, 100% { text-shadow: none; }
+    24% { text-shadow: -2px 0 #ff6e8a, 2px 0 #3ec1d3; }
+    48% { text-shadow: 3px 0 #ff6e8a, -2px 0 #3ec1d3; }
+    74% { text-shadow: -2px 0 #ff6e8a, 1px 0 #3ec1d3; }
+  }
 }
 
 /* En #inicio, el h1 es visible desde el primer cuadro aunque no cargue JS; solo se oculta al salir */
@@ -342,8 +335,8 @@ html.con-3d .tramo--inicio:not(.esta-activo) .linea-texto {
   position: relative;
   z-index: 25;
   padding-top: max(5.5rem, env(safe-area-inset-top));
-  padding-bottom: max(5rem, env(safe-area-inset-bottom));
-  padding-left: max(var(--pad-x), env(safe-area-inset-left));
+  padding-bottom: calc(max(5rem, env(safe-area-inset-bottom)) + var(--reserva-abajo, 0px));
+  padding-left: calc(max(var(--pad-x), env(safe-area-inset-left)) + var(--reserva-izq, 0px));
   padding-right: max(var(--pad-x), env(safe-area-inset-right));
 }
 
@@ -429,23 +422,6 @@ html.con-3d .tramo--prueba.esta-revelada .prueba-principal {
   color: var(--fondo);
 }
 
-html:not(.con-3d) .tramo--contacto .boton-contacto:hover,
-html:not(.con-3d) .tramo--contacto .boton-contacto:focus-visible {
-  background-color: var(--negro);
-  color: var(--blanco);
-}
-
-html.con-3d .tramo--contacto .boton-contacto {
-  opacity: 0;
-  transform: translate3d(0, 18px, 0);
-  transition: opacity 0.5s ease 0.16s, transform 0.7s var(--curva) 0.16s, background-color 0.25s var(--curva), color 0.25s var(--curva);
-}
-
-html.con-3d .tramo--contacto.esta-activo .boton-contacto {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-}
-
 /* ===== Adaptación por layout ===== */
 
 /* >= 1024px: objeto en mitad derecha, texto a la izquierda */
@@ -495,7 +471,7 @@ html.con-3d .tramo--contacto.esta-activo .boton-contacto {
     grid-template-rows: 1fr auto;
     align-content: stretch;
     gap: 1rem;
-    padding-bottom: max(3rem, calc(env(safe-area-inset-bottom) + 1.5rem));
+    padding-bottom: calc(3rem + var(--reserva-abajo, 0px));
   }
 
   .zona-objeto {
@@ -513,29 +489,6 @@ html.con-3d .tramo--contacto.esta-activo .boton-contacto {
   }
 }
 
-@media (max-width: 639px) {
-  html.con-3d .tramo--inicio {
-    height: 105vh;
-    height: 105svh;
-  }
-
-  html.con-3d .tramo--forma {
-    height: 115vh;
-    height: 115svh;
-  }
-
-  html.con-3d .tramo--real {
-    height: 135vh;
-    height: 135svh;
-  }
-
-  html.con-3d .tramo--contacto {
-    height: 95vh;
-    height: 95svh;
-    min-height: 95svh;
-  }
-}
-
 /* Apaisado con alto <= 500px: dos columnas, títulos chicos */
 @media (orientation: landscape) and (max-height: 500px) {
   .tramo-fijo {
@@ -543,7 +496,7 @@ html.con-3d .tramo--contacto.esta-activo .boton-contacto {
     grid-template-rows: 1fr;
     align-items: center;
     padding-top: max(4rem, env(safe-area-inset-top));
-    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+    padding-bottom: calc(max(1.25rem, env(safe-area-inset-bottom)) + var(--reserva-abajo, 0px));
   }
 
   .zona-texto {
@@ -580,7 +533,6 @@ html.con-3d .tramo--contacto.esta-activo .boton-contacto {
 @media (prefers-reduced-motion: reduce) {
   .linea-texto,
   .boton-contacto,
-  .enlace-cabecera::after,
   html.con-3d .prueba-principal {
     transition: none !important;
   }
